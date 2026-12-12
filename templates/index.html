@@ -16,6 +16,7 @@
         <button class="nav-item" data-view="memories"><span>▤</span> الذكريات</button>
         <button class="nav-item" data-view="review"><span>◷</span> مراجعة الكلمات</button>
         <button class="nav-item" data-view="context"><span>⌕</span> استرجاع السياق</button>
+        <button class="nav-item" data-view="notion"><span>↻</span> ربط Notion</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="local-status"><i></i><span>تخزين محلي خاص</span></div>
@@ -60,6 +61,39 @@
           <div class="panel context-form"><div class="eyebrow">RETRIEVAL</div><h2>جهّز سياق المهمة.</h2><p>اكتب الموضوع أو السؤال، وسيبحث النظام في ذاكرتك ويجمع أكثر المعلومات ارتباطًا في نص واحد قابل للنسخ إلى ChatGPT أو أي مساعد آخر.</p><textarea id="context-query" rows="5" placeholder="مثال: خطتي الحالية لتعلم الألمانية، أهداف B2، وطريقة مراجعة الكلمات..."></textarea><div class="context-controls"><label>عدد الذكريات <select id="context-limit"><option>5</option><option selected>8</option><option>12</option><option>20</option></select></label><button class="btn btn-primary" id="build-context">استرجاع السياق</button></div></div>
           <div class="panel context-result"><div class="panel-head"><div><h3>السياق الناتج</h3><p id="context-count">لم يتم إنشاء سياق بعد</p></div><button class="btn btn-ghost" id="copy-context" disabled>نسخ النص</button></div><pre id="context-output">سيظهر هنا ملخص منظم للذكريات ذات الصلة.</pre></div>
         </div>
+      </section>
+
+      <section class="view" id="view-notion">
+        <div class="review-intro"><div><div class="eyebrow">NOTION CONNECTION</div><h2>مزامنة مباشرة مع قاعدة Vocabulary SRS.</h2><p>اتصال قراءة وكتابة إلى قاعدة Notion الحالية، من غير تغيير أسماء أعمدتها أو إعادة إنشائها.</p></div><span id="notion-connection-badge" class="pill">جارٍ الفحص</span></div>
+        <div class="stats-grid notion-stats">
+          <article class="stat-card"><span>حالة بيانات الاتصال</span><strong id="notion-configured">—</strong><small id="notion-config-message">مفتاح Notion يُحفظ محليًا في .env</small></article>
+          <article class="stat-card"><span>معرّف مصدر البيانات</span><strong class="notion-id" id="notion-source-id">—</strong><small>Vocabulary SRS</small></article>
+          <article class="stat-card"><span>إصدار Notion API</span><strong id="notion-api-version">—</strong><small>Data Sources API</small></article>
+          <article class="stat-card accent"><span>آخر نتيجة اختبار</span><strong id="notion-test-result">لم يُختبر</strong><small>اختبار القراءة والكتابة</small></article>
+        </div>
+        <div class="two-col">
+          <section class="panel">
+            <div class="panel-head"><div><h3>اختبار اتصال Notion</h3><p>قراءة قاعدة البيانات ثم كتابة نفس قيمة checkbox وإعادة قراءتها للتحقق، دون تغيير نتيجة المراجعة.</p></div></div>
+            <button class="btn btn-primary" id="notion-test-btn">اختبار القراءة والكتابة</button>
+            <div id="notion-test-output" class="notion-output empty">لم يتم إجراء الاختبار بعد.</div>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><div><h3>تشغيل المجدول</h3><p>ابدأ بعرض التغييرات المتوقعة، وبعد مراجعتها يمكنك تطبيقها على Notion.</p></div></div>
+            <div class="notion-actions">
+              <button class="btn btn-ghost" id="notion-preview-btn">1. معاينة دون تعديل</button>
+              <button class="btn btn-primary" id="notion-apply-btn">2. تطبيق المزامنة على Notion</button>
+            </div>
+            <div id="notion-sync-output" class="notion-output empty">المعاينة ستعرض الكلمات التي ستبدأ المراجعة والكلمات المستحقة.</div>
+          </section>
+        </div>
+        <section class="panel notion-setup">
+          <h3>إعداد مفتاح الاتصال لأول مرة</h3>
+          <p>افتح ملف <code>.env</code> بجانب المشروع، وأضف مفتاح Notion Integration الذي لديه صلاحية الوصول والتعديل على قاعدة Vocabulary SRS:</p>
+          <pre>NOTION_TOKEN=secret_xxxxxxxxx
+NOTION_DATA_SOURCE_ID=43162b75-199f-81dc-9688-000b613e6b89
+NOTION_VERSION=2026-03-11</pre>
+          <p>لا ترسل المفتاح في المحادثة ولا تضعه في GitHub code. تأكد من مشاركة قاعدة البيانات مع الـIntegration من إعدادات Notion.</p>
+        </section>
       </section>
 
       <footer>Memory Hub <span>•</span> Local-first personal memory system</footer>
