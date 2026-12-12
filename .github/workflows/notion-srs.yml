@@ -1,0 +1,56 @@
+name: Notion SRS Sync
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      apply_changes:
+        description: "Apply changes to Notion (otherwise preview only)"
+        type: boolean
+        required: true
+        default: false
+
+concurrency:
+  group: notion-srs-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.NOTION_SRS_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Validate Notion configuration
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DATA_SOURCE_ID: ${{ vars.NOTION_DATA_SOURCE_ID || '43162b75-199f-81dc-9688-000b613e6b89' }}
+        run: |
+          test -n "$NOTION_TOKEN" || (echo "Missing repository secret NOTION_TOKEN" && exit 1)
+          test -n "$NOTION_DATA_SOURCE_ID" || (echo "Missing variable NOTION_DATA_SOURCE_ID" && exit 1)
+      - name: Scheduled live synchronization
+        if: ${{ github.event_name == 'schedule' }}
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DATA_SOURCE_ID: ${{ vars.NOTION_DATA_SOURCE_ID || '43162b75-199f-81dc-9688-000b613e6b89' }}
+          NOTION_VERSION: "2026-03-11"
+        run: python -m memory_os.notion_srs
+      - name: Manual preview
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.apply_changes != true }}
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DATA_SOURCE_ID: ${{ vars.NOTION_DATA_SOURCE_ID || '43162b75-199f-81dc-9688-000b613e6b89' }}
+          NOTION_VERSION: "2026-03-11"
+        run: python -m memory_os.notion_srs --dry-run
+      - name: Manual live synchronization
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.apply_changes == true }}
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DATA_SOURCE_ID: ${{ vars.NOTION_DATA_SOURCE_ID || '43162b75-199f-81dc-9688-000b613e6b89' }}
+          NOTION_VERSION: "2026-03-11"
+        run: python -m memory_os.notion_srs
