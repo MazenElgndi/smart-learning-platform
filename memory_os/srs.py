@@ -36,7 +36,8 @@ def apply_grade(old_total_hours: float, grade: int) -> GradeResult:
     else:
         new_total = old_total_hours * GRADE_MULTIPLIERS[grade]
 
-    gap = new_total - old_total_hours if new_total >= old_total_hours else new_total
+    # Equality is a reset/step-back at the 1-hour floor, not a zero-hour gap.
+    gap = new_total - old_total_hours if new_total > old_total_hours else new_total
     mastered = new_total >= MASTERY_HOURS
     return GradeResult(old_total_hours, new_total, gap, mastered)
 
