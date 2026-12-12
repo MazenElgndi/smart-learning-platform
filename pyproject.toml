@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "memory-hub"
+version = "1.0.0"
+description = "A local-first external memory system with context retrieval and spaced repetition."
+requires-python = ">=3.10"
+dependencies = ["fastapi>=0.110,<1.0", "uvicorn[standard]>=0.27,<1.0", "pydantic>=2.6,<3.0"]
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.0,<2.0"]
+test = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+include = ["memory_os*"]
