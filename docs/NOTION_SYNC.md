@@ -45,6 +45,8 @@ python -m memory_os.notion_srs --test-connection --test-write
 
 The write test finds a Library row whose score checkboxes are all clear, writes its current `Score 1` value back unchanged, then reads the row again. It does not grade the word or modify review scheduling. Notion's last-edited timestamp may update because an API write was performed.
 
+The connection test validates the live data-source schema before reading rows. It checks the title, status, date, number, and score checkbox properties needed by the scheduler, and verifies the four expected Status options when Notion returns them. A schema mismatch stops the test before any write.
+
 The dashboard also exposes **ربط Notion → اختبار القراءة والكتابة**.
 
 ## Scheduler behavior
@@ -81,6 +83,7 @@ It preserves the existing spacing formula:
 If the new cumulative interval is below one year, Next Review is calculated from now using the new forward gap. If the interval reaches 8,760 hours, Status becomes Mastered and Next Review is cleared. The review count increments and all Score checkboxes are cleared.
 
 A grade selected before the due time remains untouched until the date arrives. Multiple checked scores are reported as invalid and are not processed, so ambiguous input is never silently interpreted.
+At the one-hour minimum interval, Score 1 or Score 2 still schedules a one-hour forward gap; it must not create a zero-hour/immediate review.
 
 ## Preview before applying
 
