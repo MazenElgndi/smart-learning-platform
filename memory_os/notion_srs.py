@@ -18,6 +18,61 @@ from .srs import apply_grade
 SCORE_PROPERTIES = [f"Score {grade}" for grade in range(1, 6)]
 DEFAULT_DATA_SOURCE_ID = "43162b75-199f-81dc-9688-000b613e6b89"
 
+REQUIRED_PROPERTY_TYPES = {
+    "Word": "title",
+    "Status": "status",
+    "Start Memorizing": "checkbox",
+    "Added At": "date",
+    "Next Review": "date",
+    "Interval Hours": "number",
+    "Review Count": "number",
+    **{name: "checkbox" for name in SCORE_PROPERTIES},
+}
+
+
+def validate_data_source_schema(source: dict[str, Any]) -> dict[str, Any]:
+    """Fail fast when the connected Notion data source no longer matches the SRS contract."""
+    properties = source.get("properties")
+    if not isinstance(properties, dict):
+        raise RuntimeError("Notion data source response is missing its properties schema.")
+
+    missing: list[str] = []
+    mismatched: list[str] = []
+    for name, expected_type in REQUIRED_PROPERTY_TYPES.items():
+        definition = properties.get(name)
+        if not isinstance(definition, dict):
+            missing.append(name)
+            continue
+        actual_type = definition.get("type")
+        if actual_type is None:
+            actual_type = next(
+                (key for key in ("title", "status", "checkbox", "date", "number", "select", "rich_text")
+                 if key in definition),
+                None,
+            )
+        if actual_type != expected_type:
+            mismatched.append(f"{name}: expected {expected_type}, got {actual_type or 'unknown'}")
+
+    status_definition = properties.get("Status") or {}
+    status_config = status_definition.get("status") or {}
+    status_options = [item.get("name") for item in status_config.get("options", []) if isinstance(item, dict)]
+    required_statuses = {"Library", "New", "Scheduled", "Mastered"}
+    missing_statuses = sorted(required_statuses - set(status_options)) if status_options else []
+    if missing or mismatched or missing_statuses:
+        problems = []
+        if missing:
+            problems.append("missing properties: " + ", ".join(sorted(missing)))
+        if mismatched:
+            problems.append("property type mismatches: " + "; ".join(mismatched))
+        if missing_statuses:
+            problems.append("missing Status options: " + ", ".join(missing_statuses))
+        raise RuntimeError("Notion SRS schema validation failed (" + " | ".join(problems) + ").")
+
+    return {
+        "required_properties": sorted(REQUIRED_PROPERTY_TYPES),
+        "status_options": status_options,
+    }
+
 
 def _property(properties: dict[str, Any], name: str) -> dict[str, Any]:
     value = properties.get(name)
@@ -204,6 +259,7 @@ def configured_client() -> tuple[NotionAPI, str]:
 def test_notion_connection(*, verify_write: bool = False) -> dict[str, Any]:
     client, data_source_id = configured_client()
     source = client.get_data_source(data_source_id)
+    schema_report = validate_data_source_schema(source)
     pages = client.query_all_pages(data_source_id, page_size=5)
     title = source.get("title") or []
     source_title = "".join(part.get("plain_text", "") for part in title)
@@ -214,6 +270,9 @@ def test_notion_connection(*, verify_write: bool = False) -> dict[str, Any]:
         "pages_read": len(pages),
         "sample_words": [_title(page.get("properties") or {}) for page in pages[:5]],
         "write_test": "not_run",
+        "schema_valid": True,
+        "required_properties": schema_report["required_properties"],
+        "status_options": schema_report["status_options"],
     }
 
     if verify_write:
