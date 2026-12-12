@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from memory_os.notion_srs import process_notion_pages
+from memory_os.notion_srs import process_notion_pages, validate_data_source_schema
 
 
 class FakeNotion:
@@ -102,3 +102,53 @@ def test_dry_run_reports_changes_without_writing():
     assert result["counts"]["started"] == 1
     assert result["dry_run"] is True
     assert fake.updates == []
+
+
+
+def test_minimum_interval_scores_never_schedule_zero_hours():
+    fake = FakeNotion()
+    now = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc)
+    due = (now - timedelta(minutes=1)).isoformat()
+    for grade in (1, 2):
+        fake.updates.clear()
+        result = process_notion_pages(
+            fake,
+            [page(f"floor-{grade}", props("floor case", status="Scheduled", due=due,
+                                         interval=1, count=0, scores={grade: True}))],
+            now=now,
+        )
+        assert result["counts"]["graded"] == 1
+        update = fake.updates[0][1]
+        assert update["Interval Hours"]["number"] == 1
+        assert update["Next Review"]["date"]["start"] == (now + timedelta(hours=1)).isoformat(timespec="seconds")
+
+
+def test_validate_data_source_schema_accepts_current_vocabulary_srs_contract():
+    source = {
+        "properties": {
+            "Word": {"type": "title"},
+            "Status": {"type": "status", "status": {"options": [
+                {"name": "Library"}, {"name": "New"}, {"name": "Scheduled"}, {"name": "Mastered"}
+            ]}},
+            "Start Memorizing": {"type": "checkbox"},
+            "Added At": {"type": "date"},
+            "Next Review": {"type": "date"},
+            "Interval Hours": {"type": "number"},
+            "Review Count": {"type": "number"},
+            **{f"Score {i}": {"type": "checkbox"} for i in range(1, 6)},
+        }
+    }
+    result = validate_data_source_schema(source)
+    assert result["status_options"] == ["Library", "New", "Scheduled", "Mastered"]
+    assert len(result["required_properties"]) == 12
+
+
+def test_validate_data_source_schema_rejects_missing_or_wrong_properties():
+    source = {"properties": {"Word": {"type": "rich_text"}}}
+    try:
+        validate_data_source_schema(source)
+    except RuntimeError as exc:
+        assert "missing properties" in str(exc)
+        assert "property type mismatches" in str(exc)
+    else:
+        raise AssertionError("invalid schema should be rejected")
