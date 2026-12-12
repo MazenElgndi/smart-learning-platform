@@ -152,3 +152,63 @@ def test_validate_data_source_schema_rejects_missing_or_wrong_properties():
         assert "property type mismatches" in str(exc)
     else:
         raise AssertionError("invalid schema should be rejected")
+
+
+
+def valid_notion_schema():
+    return {
+        "properties": {
+            "Word": {"type": "title"},
+            "Status": {"type": "status", "status": {"options": [
+                {"name": "Library"}, {"name": "New"}, {"name": "Scheduled"}, {"name": "Mastered"}
+            ]}},
+            "Start Memorizing": {"type": "checkbox"},
+            "Added At": {"type": "date"},
+            "Next Review": {"type": "date"},
+            "Interval Hours": {"type": "number"},
+            "Review Count": {"type": "number"},
+            **{f"Score {i}": {"type": "checkbox"} for i in range(1, 6)},
+        }
+    }
+
+
+def test_run_sync_validates_schema_and_reports_the_data_source(monkeypatch):
+    from memory_os.notion_srs import run_sync
+
+    class FakeNotion:
+        def get_data_source(self, data_source_id):
+            return {"title": [{"plain_text": "Vocabulary SRS"}], **valid_notion_schema()}
+
+        def query_all_pages(self, data_source_id):
+            return []
+
+    fake = FakeNotion()
+    monkeypatch.setattr("memory_os.notion_srs.configured_client", lambda: (fake, "source-id"))
+    result = run_sync(dry_run=True)
+    assert result["connection"]["schema_valid"] is True
+    assert result["connection"]["data_source_title"] == "Vocabulary SRS"
+    assert result["counts"]["scanned"] == 0
+
+
+def test_run_sync_stops_before_query_when_schema_is_invalid(monkeypatch):
+    from memory_os.notion_srs import run_sync
+
+    class FakeNotion:
+        queried = False
+
+        def get_data_source(self, data_source_id):
+            return {"properties": {"Word": {"type": "rich_text"}}}
+
+        def query_all_pages(self, data_source_id):
+            self.queried = True
+            return []
+
+    fake = FakeNotion()
+    monkeypatch.setattr("memory_os.notion_srs.configured_client", lambda: (fake, "source-id"))
+    try:
+        run_sync()
+    except RuntimeError as exc:
+        assert "schema validation failed" in str(exc)
+    else:
+        raise AssertionError("sync should stop on an invalid Notion schema")
+    assert fake.queried is False

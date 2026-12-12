@@ -104,7 +104,7 @@ The web dashboard has the same two-step flow: **معاينة دون تعديل**
 ## Optional GitHub Actions scheduler
 
 The workflow `.github/workflows/notion-srs.yml` supports:
-- Scheduled runs every 15 minutes, only when repository variable `NOTION_SRS_ENABLED=true`.
+- Scheduled runs every 15 minutes, only when repository variable `NOTION_SRS_ENABLED=true`. Every live run fetches and validates the Notion data-source schema before querying or changing any page.
 - Manual dispatch defaults to preview-only.
 - Manual live execution requires checking `apply_changes`.
 
