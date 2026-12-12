@@ -10,13 +10,14 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .backup_service import export_backup, import_backup
-from .config import API_KEY, API_HOST, API_PORT, PROJECT_ROOT
+from .config import API_KEY, API_HOST, API_PORT, NOTION_DATA_SOURCE_ID, NOTION_TOKEN, NOTION_VERSION, PROJECT_ROOT
 from .db import connect, init_db
 from .memory_service import (
     MEMORY_TYPES, build_context, create_memory, delete_memory, get_memory,
     list_memories, search_memories, update_memory, utc_now,
 )
 from .vocabulary_service import add_word, delete_word, get_word_history, grade_word, list_words
+from .notion_srs import run_sync as run_notion_sync, test_notion_connection
 
 
 @asynccontextmanager
@@ -89,6 +90,14 @@ class BackupImport(BaseModel):
     backup: dict[str, Any]
 
 
+class NotionSyncRequest(BaseModel):
+    dry_run: bool = True
+
+
+class NotionTestRequest(BaseModel):
+    verify_write: bool = False
+
+
 @app.get("/", include_in_schema=False)
 async def dashboard():
     return FileResponse(PROJECT_ROOT / "templates" / "index.html")
@@ -101,7 +110,7 @@ async def health():
 
 @app.get("/api/config")
 async def client_config():
-    return {"api_key_required": bool(API_KEY), "memory_types": sorted(MEMORY_TYPES)}
+    return {"api_key_required": bool(API_KEY), "memory_types": sorted(MEMORY_TYPES), "notion_configured": bool(NOTION_TOKEN), "notion_data_source_id": NOTION_DATA_SOURCE_ID}
 
 
 @app.get("/api/stats")
@@ -206,6 +215,33 @@ async def remove_vocabulary(word_id: str):
     if not delete_word(word_id):
         raise HTTPException(status_code=404, detail="Vocabulary item not found")
     return {"deleted": True, "id": word_id}
+
+
+@app.get("/api/notion/status")
+async def notion_status():
+    return {
+        "configured": bool(NOTION_TOKEN),
+        "data_source_id": NOTION_DATA_SOURCE_ID,
+        "api_version": NOTION_VERSION,
+        "connection": "not tested",
+        "message": "Add NOTION_TOKEN to .env to connect this local application to your Notion workspace." if not NOTION_TOKEN else "Credentials are present; run the connection test.",
+    }
+
+
+@app.post("/api/notion/test")
+async def notion_test(payload: NotionTestRequest):
+    try:
+        return test_notion_connection(verify_write=payload.verify_write)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/api/notion/sync")
+async def notion_sync(payload: NotionSyncRequest):
+    try:
+        return run_notion_sync(dry_run=payload.dry_run)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 @app.get("/api/backup/export")
