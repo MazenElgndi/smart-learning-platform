@@ -30,7 +30,28 @@
 - تصدير واستيراد نسخة احتياطية JSON تشمل الذكريات والكلمات وسجل المراجعات.
 - قاعدة المستخدم لا تدخل إلى Git؛ مجلد `data/` مستثنى من التتبع.
 
-### 5) واجهات تكامل
+### 5) اتصال مباشر بقاعدة Notion الحالية
+
+تمت إضافة موصل مباشر إلى قاعدة **Vocabulary SRS** الحالية، باستخدام Data Sources API. لا يحتاج إلى إعادة إنشاء قاعدة البيانات أو تغيير أسماء الخصائص.
+
+- يقرأ صفوف Notion كاملة مع دعم pagination.
+- عند تفعيل `Start Memorizing` في صف حالته `Library`، يحوله إلى `Scheduled` ويضبط أول مراجعة بعد ساعة.
+- يعالج درجة واحدة فقط من `Score 1` إلى `Score 5` عندما يكون `Next Review` قد حان.
+- يحفظ `Interval Hours` و`Review Count` ويحدّث `Next Review` أو يجعل الحالة `Mastered` عند بلوغ سنة.
+- يفرّغ Checkboxes الخاصة بالدرجات بعد نجاح التحديث.
+- يوفر معاينة Dry-run واختبار قراءة/كتابة لا يغير قيمة أي تقييم.
+
+إعداد الاتصال:
+1. أنشئ Notion Internal Integration بصلاحيات قراءة وتحديث المحتوى.
+2. شارك قاعدة Vocabulary SRS مع الـIntegration.
+3. انسخ `.env.example` إلى `.env` وأضف `NOTION_TOKEN`.
+4. شغّل `python -m memory_os.notion_srs --test-connection --test-write` لاختبار الاتصال.
+5. اعرض التغييرات دون حفظ عبر `python -m memory_os.notion_srs --dry-run`.
+6. نفّذ المزامنة عبر `python -m memory_os.notion_srs`.
+
+معرّف مصدر البيانات الافتراضي يطابق قاعدة Vocabulary SRS الموجودة. تفاصيل صلاحيات Notion والمزامنة المجدولة في [docs/NOTION_SYNC.md](docs/NOTION_SYNC.md).
+
+### 6) واجهات تكامل
 - واجهة ويب باللغة العربية.
 - REST API موثق تلقائيًا عبر `/docs`.
 - خادم MCP اختياري للتطبيقات المتوافقة مع MCP.
