@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>Memory Hub — الذاكرة الخارجية</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">M</div><div><strong>Memory Hub</strong><small>ذاكرتك الخارجية</small></div></div>
+      <nav>
+        <button class="nav-item active" data-view="overview"><span>◫</span> نظرة عامة</button>
+        <button class="nav-item" data-view="memories"><span>▤</span> الذكريات</button>
+        <button class="nav-item" data-view="review"><span>◷</span> مراجعة الكلمات</button>
+        <button class="nav-item" data-view="context"><span>⌕</span> استرجاع السياق</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="local-status"><i></i><span>تخزين محلي خاص</span></div>
+        <p>بياناتك محفوظة على جهازك داخل SQLite.</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div><div class="eyebrow">PERSONAL KNOWLEDGE SYSTEM</div><h1 id="page-title">نظرة عامة</h1></div>
+        <div class="top-actions"><button class="btn btn-ghost" id="export-btn">تصدير نسخة احتياطية</button><button class="btn btn-primary" id="quick-add">+ ذاكرة جديدة</button></div>
+      </header>
+
+      <section class="view active" id="view-overview">
+        <div class="welcome"><div><div class="eyebrow light">YOUR SECOND BRAIN</div><h2>كل ما تتعلمه وتقرره، في مكان واحد.</h2><p>احفظ المعرفة مرة واحدة، واسترجعها وقت ما تحتاجها.</p></div><div class="welcome-orb">✳</div></div>
+        <div class="stats-grid">
+          <article class="stat-card"><span>إجمالي الذكريات</span><strong id="stat-memories">—</strong><small>ملاحظات وحقائق وقرارات</small></article>
+          <article class="stat-card"><span>كلمات قيد التعلم</span><strong id="stat-words">—</strong><small>بطاقات التكرار المتباعد</small></article>
+          <article class="stat-card accent"><span>مراجعات مستحقة</span><strong id="stat-due">—</strong><small>جاهزة للمراجعة الآن</small></article>
+          <article class="stat-card"><span>كلمات متقنة</span><strong id="stat-mastered">—</strong><small>وصلت لفاصل سنة</small></article>
+        </div>
+        <div class="two-col">
+          <section class="panel"><div class="panel-head"><div><h3>أحدث الذكريات</h3><p>آخر ما أضفته إلى ذاكرتك</p></div><button class="text-btn" data-goto="memories">عرض الكل ←</button></div><div id="recent-memories" class="memory-list"></div></section>
+          <section class="panel"><div class="panel-head"><div><h3>المراجعة القادمة</h3><p>الكلمات التي تحتاج تثبيتًا</p></div><button class="text-btn" data-goto="review">فتح المراجعة ←</button></div><div id="overview-due" class="due-list"></div></section>
+        </div>
+      </section>
+
+      <section class="view" id="view-memories">
+        <div class="section-tools"><div class="search-wrap"><span>⌕</span><input id="memory-search" placeholder="ابحث في ذاكرتك..." autocomplete="off"></div><select id="memory-filter"><option value="">كل الأنواع</option><option value="fact">حقائق</option><option value="note">ملاحظات</option><option value="preference">تفضيلات</option><option value="decision">قرارات</option><option value="project">مشاريع</option><option value="conversation">محادثات</option><option value="task">مهام</option><option value="learning">تعلم</option><option value="goal">هدف</option><option value="source">مصادر</option></select></div>
+        <div id="all-memories" class="memory-grid"></div>
+      </section>
+
+      <section class="view" id="view-review">
+        <div class="review-intro"><div><div class="eyebrow">SPACED REPETITION</div><h2>ثبّت المعلومة في الذاكرة طويلة المدى.</h2><p>قيّم تذكرك من 1 إلى 5، وسيحسب النظام موعد المراجعة التالية تلقائيًا.</p></div><button class="btn btn-primary" id="add-word-open">+ إضافة كلمة</button></div>
+        <div class="review-meta"><strong id="due-heading">المراجعات المستحقة</strong><span id="due-count">0 كلمة</span></div>
+        <div id="due-words" class="review-cards"></div>
+        <div class="subsection"><div class="panel-head"><div><h3>كل الكلمات</h3><p>سجل الكلمات التي أضفتها</p></div></div><div id="all-words" class="word-table"></div></div>
+      </section>
+
+      <section class="view" id="view-context">
+        <div class="context-layout">
+          <div class="panel context-form"><div class="eyebrow">RETRIEVAL</div><h2>جهّز سياق المهمة.</h2><p>اكتب الموضوع أو السؤال، وسيبحث النظام في ذاكرتك ويجمع أكثر المعلومات ارتباطًا في نص واحد قابل للنسخ إلى ChatGPT أو أي مساعد آخر.</p><textarea id="context-query" rows="5" placeholder="مثال: خطتي الحالية لتعلم الألمانية، أهداف B2، وطريقة مراجعة الكلمات..."></textarea><div class="context-controls"><label>عدد الذكريات <select id="context-limit"><option>5</option><option selected>8</option><option>12</option><option>20</option></select></label><button class="btn btn-primary" id="build-context">استرجاع السياق</button></div></div>
+          <div class="panel context-result"><div class="panel-head"><div><h3>السياق الناتج</h3><p id="context-count">لم يتم إنشاء سياق بعد</p></div><button class="btn btn-ghost" id="copy-context" disabled>نسخ النص</button></div><pre id="context-output">سيظهر هنا ملخص منظم للذكريات ذات الصلة.</pre></div>
+        </div>
+      </section>
+
+      <footer>Memory Hub <span>•</span> Local-first personal memory system</footer>
+    </main>
+  </div>
+
+  <dialog id="memory-dialog" class="modal">
+    <form id="memory-form" method="dialog">
+      <input type="hidden" name="id">
+      <div class="modal-head"><div><div class="eyebrow">SAVE A MEMORY</div><h2 id="memory-dialog-title">إضافة ذاكرة</h2></div><button type="button" class="close-btn" data-close="memory-dialog">×</button></div>
+      <label>العنوان<input name="title" required maxlength="300" placeholder="مثال: هدفي في تعلم الألمانية"></label>
+      <label>المحتوى<textarea name="content" rows="5" required placeholder="اكتب المعلومة التي تريد الاحتفاظ بها..."></textarea></label>
+      <div class="form-row"><label>النوع<select name="memory_type"><option value="note">ملاحظة</option><option value="fact">حقيقة</option><option value="preference">تفضيل</option><option value="decision">قرار</option><option value="project">مشروع</option><option value="conversation">محادثة</option><option value="task">مهمة</option><option value="learning">تعلم</option><option value="goal">هدف</option><option value="source">مصدر</option></select></label><label>الأهمية<select name="importance"><option value="1">1 — منخفضة</option><option value="2">2</option><option value="3" selected>3 — متوسطة</option><option value="4">4</option><option value="5">5 — عالية</option></select></label></div>
+      <label>وسوم، افصل بينها بفواصل<input name="tags" placeholder="ألماني، أهداف، دراسة"></label>
+      <label class="check-label"><input type="checkbox" name="pinned"> تثبيت الذاكرة في الأعلى</label>
+      <div class="modal-actions"><button type="button" class="btn btn-ghost" data-close="memory-dialog">إلغاء</button><button class="btn btn-primary" type="submit">حفظ الذاكرة</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="word-dialog" class="modal">
+    <form id="word-form" method="dialog">
+      <div class="modal-head"><div><div class="eyebrow">VOCABULARY</div><h2>إضافة كلمة جديدة</h2></div><button type="button" class="close-btn" data-close="word-dialog">×</button></div>
+      <div class="form-row"><label>الكلمة<input name="word" required placeholder="das Haus"></label><label>اللغة<input name="language" required placeholder="German"></label></div>
+      <label>الترجمة<input name="translation" placeholder="المنزل"></label>
+      <label>مثال<textarea name="example" rows="2" placeholder="Das Haus ist groß."></textarea></label>
+      <label>ملاحظات<textarea name="notes" rows="2" placeholder="معلومة إضافية أو استخدام الكلمة"></textarea></label>
+      <label>وسوم<input name="tags" placeholder="A1، Nomen"></label>
+      <div class="modal-actions"><button type="button" class="btn btn-ghost" data-close="word-dialog">إلغاء</button><button class="btn btn-primary" type="submit">حفظ وجدولة أول مراجعة</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="history-dialog" class="modal history-modal">
+    <div class="modal-head"><div><div class="eyebrow">REVIEW HISTORY</div><h2 id="history-title">سجل مراجعات الكلمة</h2></div><button type="button" class="close-btn" data-close="history-dialog">×</button></div>
+    <div id="history-content" class="history-content"></div>
+  </dialog>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
