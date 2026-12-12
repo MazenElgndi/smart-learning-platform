@@ -153,3 +153,28 @@ footer span { padding: 0 5px; color: #c3c9d4 }
   .context-controls { gap: 8px }
   .panel { padding: 15px }
 }
+
+.pill.good { background:#e5f7f0; color:#138461 }
+.pill.warning { background:#fff5df; color:#946400 }
+.notion-id { font: 700 12px ui-monospace,monospace !important; overflow-wrap:anywhere }
+.notion-actions { display:grid; gap:9px }
+.notion-output { margin-top:14px; padding:13px; border:1px solid var(--line); border-radius:11px; color:#596579; font-size:12px; line-height:1.8; overflow-wrap:anywhere }
+.notion-output.error { color:#b54848; background:#fff4f3; border-color:#ffdedb }
+.notion-output strong { color:var(--ink) }
+.notion-output p { margin:6px 0; }
+.notion-output small { color:#8993a4 }
+.notion-counts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px }
+.notion-count { background:#f7f8fc; border:1px solid #edf0f5; border-radius:9px; padding:9px; text-align:center; display:grid; gap:3px }
+.notion-count strong { font:700 19px Inter; color:var(--blue) }
+.notion-count span { font-size:9px; color:#7d8798 }
+.notion-action-list { display:grid; gap:6px; margin-top:11px; max-height:260px; overflow:auto }
+.notion-action-row { border:1px solid #edf0f5; border-radius:8px; padding:9px; display:grid; grid-template-columns:1fr auto; gap:3px 8px; align-items:center }
+.notion-action-row strong { font-size:11px }
+.notion-action-row span { font-size:10px; color:#596bd4 }
+.notion-action-row small { grid-column:1/-1; color:#8792a3; font-size:9px }
+.notion-setup { margin-top:16px }
+.notion-setup h3 { font-size:15px; margin:0 0 8px }
+.notion-setup p { color:#7f8999; font-size:11px; line-height:1.8 }
+.notion-setup pre { background:#f6f7fa; color:#34415a; border-radius:9px; padding:14px; direction:ltr; text-align:left; overflow:auto; font:11px/1.7 ui-monospace,monospace }
+.notion-setup code { background:#f2f3f8; border-radius:5px; padding:2px 4px }
+@media(max-width:720px) { .notion-counts { grid-template-columns:repeat(2,minmax(0,1fr)) } }
