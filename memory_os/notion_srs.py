@@ -306,8 +306,19 @@ def test_notion_connection(*, verify_write: bool = False) -> dict[str, Any]:
 
 def run_sync(*, dry_run: bool = False) -> dict[str, Any]:
     client, data_source_id = configured_client()
+    source = client.get_data_source(data_source_id)
+    schema_report = validate_data_source_schema(source)
     pages = client.query_all_pages(data_source_id)
-    return process_notion_pages(client, pages, dry_run=dry_run)
+    result = process_notion_pages(client, pages, dry_run=dry_run)
+    title = source.get("title") or []
+    result["connection"] = {
+        "data_source_id": data_source_id,
+        "data_source_title": "".join(part.get("plain_text", "") for part in title),
+        "schema_valid": True,
+        "required_properties": schema_report["required_properties"],
+        "status_options": schema_report["status_options"],
+    }
+    return result
 
 
 def main() -> int:
