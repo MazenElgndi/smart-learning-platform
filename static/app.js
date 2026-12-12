@@ -25,7 +25,7 @@ function empty(text) { return `<div class="empty">${escapeHtml(text)}</div>`; }
 function switchView(view) {
   $$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
   $$('.view').forEach(s=>s.classList.toggle('active',s.id===`view-${view}`));
-  const titles={overview:'نظرة عامة',memories:'الذكريات',review:'مراجعة الكلمات',context:'استرجاع السياق'};
+  const titles={overview:'نظرة عامة',memories:'الذكريات',review:'مراجعة الكلمات',context:'استرجاع السياق',notion:'ربط Notion'};
   $('#page-title').textContent=titles[view]||'Memory Hub';
   if(view==='memories') loadMemories();
   if(view==='review') loadWords();
@@ -90,6 +90,69 @@ $('#word-form').addEventListener('submit',async e=>{
 $('#build-context').addEventListener('click',async()=>{const query=$('#context-query').value.trim();if(!query){toast('اكتب موضوعًا أو سؤالًا أولًا');return;}try{const result=await api('/api/context',{method:'POST',body:JSON.stringify({query,limit:Number($('#context-limit').value)})});currentContext=result.context;$('#context-output').textContent=currentContext||'لم يتم العثور على ذكريات مناسبة.';$('#context-count').textContent=`تم استرجاع ${result.count} ذكريات`;$('#copy-context').disabled=!currentContext;}catch(e){toast(e.message)}});
 $('#copy-context').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(currentContext);toast('تم نسخ السياق');}catch(e){toast('تعذر النسخ من المتصفح')}});
 $('#export-btn').addEventListener('click',async()=>{try{const data=await api('/api/backup/export');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`memory-hub-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(url);toast('تم تصدير النسخة الاحتياطية');}catch(e){toast(e.message)}});
+
+async function loadNotionStatus() {
+  try {
+    const s=await api('/api/notion/status');
+    $('#notion-configured').textContent=s.configured?'مُعدّ':'غير مُعدّ';
+    $('#notion-config-message').textContent=s.message;
+    $('#notion-source-id').textContent=s.data_source_id ? s.data_source_id.slice(0,8)+'…'+s.data_source_id.slice(-5) : '—';
+    $('#notion-source-id').title=s.data_source_id||'';
+    $('#notion-api-version').textContent=s.api_version||'—';
+    $('#notion-connection-badge').textContent=s.configured?'المفتاح موجود':'يحتاج إعداد';
+    $('#notion-connection-badge').className='pill '+(s.configured?'good':'warning');
+  } catch(e) {
+    $('#notion-connection-badge').textContent='تعذر قراءة الحالة';
+    toast(e.message);
+  }
+}
+function renderNotionResult(result) {
+  const c=result.counts||{};
+  const labels=[['scanned','تم فحصها'],['started','ستبدأ المراجعة'],['graded','تم تقييمها'],['mastered','وصلت للإتقان'],['skipped_not_due','تقييمات قبل موعدها'],['skipped_ungraded','بانتظار التقييم'],['invalid_multiple_scores','أكثر من درجة محددة'],['errors','أخطاء']];
+  const summary=labels.map(([k,l])=>'<div class="notion-count"><strong>'+Number(c[k]||0)+'</strong><span>'+l+'</span></div>').join('');
+  const rows=(result.actions||[]).map(a=>'<div class="notion-action-row"><strong>'+escapeHtml(a.word||a.page_id||'—')+'</strong><span>'+escapeHtml(a.action)+'</span><small>'+(a.grade?'Grade '+a.grade:'')+(a.next_review?' • '+niceDate(a.next_review):'')+(a.reason?' • '+escapeHtml(a.reason):'')+'</small></div>').join('');
+  return '<div class="notion-counts">'+summary+'</div><div class="notion-action-list">'+(rows||'<div class="empty">لا توجد تغييرات مطلوبة.</div>')+'</div>';
+}
+$('#notion-test-btn').addEventListener('click',async()=>{
+  const btn=$('#notion-test-btn');btn.disabled=true;btn.textContent='جارٍ اختبار Notion…';
+  try{
+    const result=await api('/api/notion/test',{method:'POST',body:JSON.stringify({verify_write:true})});
+    $('#notion-test-result').textContent=result.write_test==='passed'?'ناجح':'قراءة فقط';
+    $('#notion-test-output').className='notion-output';
+    $('#notion-test-output').innerHTML='<strong>اتصال ناجح بقاعدة '+escapeHtml(result.data_source_title||'Vocabulary SRS')+'</strong><p>تمت قراءة '+result.pages_read+' صفوف، ونجح اختبار الكتابة وإعادة القراءة على الكلمة: <strong>'+escapeHtml(result.write_test_page||'—')+'</strong>.</p><small>'+escapeHtml(result.write_test_note||'')+'</small>';
+    $('#notion-connection-badge').textContent='متصل';
+    $('#notion-connection-badge').className='pill good';
+    toast('تم التحقق من القراءة والكتابة مع Notion');
+  }catch(e){
+    $('#notion-test-result').textContent='فشل';
+    $('#notion-test-output').className='notion-output error';
+    $('#notion-test-output').textContent=e.message;
+    toast('فشل اختبار Notion');
+  }finally{btn.disabled=false;btn.textContent='اختبار القراءة والكتابة';}
+});
+async function runNotionSync(dryRun) {
+  const btn=dryRun?$('#notion-preview-btn'):$('#notion-apply-btn');
+  btn.disabled=true;btn.textContent=dryRun?'جارٍ إنشاء المعاينة…':'جارٍ تطبيق التغييرات…';
+  try{
+    const result=await api('/api/notion/sync',{method:'POST',body:JSON.stringify({dry_run:dryRun})});
+    $('#notion-sync-output').className='notion-output';
+    $('#notion-sync-output').innerHTML=renderNotionResult(result);
+    if(!dryRun){toast('اكتملت مزامنة Notion');$('#notion-test-result').textContent='تمت المزامنة';}
+    else toast('تم تجهيز معاينة دون تعديل Notion');
+  }catch(e){
+    $('#notion-sync-output').className='notion-output error';
+    $('#notion-sync-output').textContent=e.message;
+    toast('تعذرت المزامنة');
+  }finally{
+    btn.disabled=false;btn.textContent=dryRun?'1. معاينة دون تعديل':'2. تطبيق المزامنة على Notion';
+  }
+}
+$('#notion-preview-btn').addEventListener('click',()=>runNotionSync(true));
+$('#notion-apply-btn').addEventListener('click',()=>{
+  if(!confirm('سيتم تحديث الكلمات المعلّمة Start Memorizing وجدولة الدرجات المستحقة داخل Notion. هل تريد المتابعة؟'))return;
+  runNotionSync(false);
+});
+
 $('#memory-search').addEventListener('input',()=>{clearTimeout(window.searchTimer);window.searchTimer=setTimeout(()=>loadMemories().catch(e=>toast(e.message)),220)});
 $('#memory-filter').addEventListener('change',()=>loadMemories().catch(e=>toast(e.message)));
 $$('.nav-item').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
